@@ -165,7 +165,9 @@ jobs:
             make -j"$(sysctl -n hw.ncpu)"
             make install
           )
-          lipo -verify_arch arm64 x86_64 "${prefix}"/lib/*.dylib
+          for lib in "${prefix}"/lib/*.dylib; do
+            lipo "${lib}" -verify_arch arm64 x86_64
+          done
           echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
           echo "DEPS_PREFIX=${prefix}" >> "$GITHUB_ENV"
       - env:
@@ -184,7 +186,7 @@ jobs:
           count=0
           while IFS= read -r -d '' file; do
             if file -b "${file}" | grep -q '^Mach-O'; then
-              lipo -verify_arch arm64 x86_64 "${file}"
+              lipo "${file}" -verify_arch arm64 x86_64
               count=$((count + 1))
             fi
           done < <(find build/prefix -type f -print0)
