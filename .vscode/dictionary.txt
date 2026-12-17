@@ -283,6 +283,7 @@ venv
 versioninfo
 vguides
 wasapi
+webp
 werror
 whammydown
 whammyup

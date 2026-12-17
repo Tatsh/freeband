@@ -149,7 +149,7 @@ jobs:
             touch AUTHORS ChangeLog NEWS
             autoreconf -fi
             ./configure --prefix="${prefix}" --disable-static --disable-dependency-tracking \
-              --enable-imageio CFLAGS="${archs} -O2" OBJCFLAGS="${archs} -O2" \
+              --enable-imageio --disable-webp CFLAGS="${archs} -O2" OBJCFLAGS="${archs} -O2" \
               LDFLAGS="${archs}" LIBS=-liconv
             make -j"$(sysctl -n hw.ncpu)"
             make install
