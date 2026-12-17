@@ -3,6 +3,7 @@ alsa
 appdir
 appimage
 appl
+archs
 artyści
 ascendingly
 asciilinesz
@@ -24,6 +25,7 @@ buglist
 buildsystems
 buildtype
 bytearray
+cflags
 choco
 clangarm
 color
@@ -41,6 +43,7 @@ dbuild
 dcmake
 dcpack
 ddefault
+denable
 devillard
 dfreeglut
 diagramdata
@@ -48,6 +51,7 @@ dictminsz
 diffht
 docstrings
 doxyfile
+dsdl
 dtmp
 ebadlink
 ekspert
@@ -82,6 +86,7 @@ granulepos
 gÓrĘ
 gŁoŚnoŚĆ
 handoff
+harfbuzz
 hguides
 hihat
 hwaccel
@@ -91,6 +96,7 @@ iconset
 iconutil
 ifndef
 iidx
+imageio
 inierror
 ininame
 iniparser
@@ -109,15 +115,19 @@ keysounding
 keysym
 languges
 lctrl
+ldflags
 leworĘczny
 libera
 libglut
+libogg
 libportaudio
 libsdl
 libsndfile
 libsonnet
+libvorbis
 liconv
 linuxdeploy
+lipo
 lmargin
 localappdata
 lshift
@@ -154,6 +164,7 @@ nsis
 numcp
 numpydoc
 nynnorsk
+objcflags
 occured
 oneline
 opcje

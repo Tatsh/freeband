@@ -95,55 +95,104 @@ jobs:
         build-type: ['Debug', 'Release']
   build-macos:
     env:
-      MACOSX_DEPLOYMENT_TARGET: "${{ matrix.os == 'macos-15-intel' && '10.13' || '11.0' }}"
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
     name: 'Build (macOS)'
     permissions:
       attestations: 'write'
       contents: 'write'
       id-token: 'write'
-    runs-on: '${{ matrix.os }}'
+    runs-on: 'macos-latest'
     steps:
       - uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         with:
           persist-credentials: false
       - name: 'Install Homebrew dependencies'
-        run: >-
-          brew install autoconf automake freeglut libsndfile libtool
-          pkg-config portaudio sdl12-compat
-      - name: 'Build SDL_image and SDL_ttf from source'
+        run: 'brew install autoconf automake libtool pkg-config'
+      # Homebrew bottles on the Arm64 runner have arm64 only, so every library is built for arm64
+      # and x86_64 from the sources of the current Homebrew formulae. The bundle fixup searches
+      # ~/sdl1-libs/lib.
+      - name: 'Build universal dependencies'
         run: |
           prefix="${HOME}/sdl1-libs"
-          mkdir -p "${prefix}"
+          src="${RUNNER_TEMP}/src"
+          mkdir -p "${prefix}" "${src}"
+          export PKG_CONFIG_PATH="${prefix}/lib/pkgconfig"
+          archs='-arch arm64 -arch x86_64'
+          fetch() {
+            local url
+            url=$(curl -fsSL "https://formulae.brew.sh/api/formula/$1.json" | jq -r .urls.stable.url)
+            mkdir -p "${src}/$1"
+            curl -fsSL "${url}" | tar -xf - -C "${src}/$1" --strip-components 1
+          }
+          cmake_universal() {
+            fetch "$1"
+            cmake -S "${src}/$1" -B "${src}/$1/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_INSTALL_PREFIX="${prefix}" \
+              -DCMAKE_PREFIX_PATH="${prefix}" "${@:2}"
+            cmake --build "${src}/$1/build" --target install
+          }
+          cmake_universal sdl3 -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake_universal sdl2-compat -DSDL2COMPAT_TESTS=OFF
+          cmake_universal sdl12-compat -DSDL12TESTS=OFF
+          cmake_universal libogg -DBUILD_SHARED_LIBS=ON
+          cmake_universal libvorbis -DBUILD_SHARED_LIBS=ON
+          cmake_universal libsndfile -DBUILD_SHARED_LIBS=ON -DBUILD_PROGRAMS=OFF \
+            -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF
+          cmake_universal portaudio -DPA_BUILD_SHARED_LIBS=ON
+          cmake_universal freetype -DBUILD_SHARED_LIBS=ON -DFT_DISABLE_BROTLI=ON \
+            -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON
           git clone --branch release-1.2.12 --depth 1 \
-            https://github.com/libsdl-org/SDL_image.git
+            https://github.com/libsdl-org/SDL_image.git "${src}/SDL_image"
           (
-            cd SDL_image || exit
+            cd "${src}/SDL_image" || exit
             touch AUTHORS ChangeLog NEWS
             autoreconf -fi
-            ./configure --prefix="${prefix}" --disable-static LIBS=-liconv
+            ./configure --prefix="${prefix}" --disable-static --disable-dependency-tracking \
+              --enable-imageio CFLAGS="${archs} -O2" OBJCFLAGS="${archs} -O2" \
+              LDFLAGS="${archs}" LIBS=-liconv
             make -j"$(sysctl -n hw.ncpu)"
             make install
           )
           git clone --branch release-2.0.11 --depth 1 \
-            https://github.com/libsdl-org/SDL_ttf.git
+            https://github.com/libsdl-org/SDL_ttf.git "${src}/SDL_ttf"
           (
-            cd SDL_ttf || exit
+            cd "${src}/SDL_ttf" || exit
             touch AUTHORS ChangeLog NEWS
             autoreconf -fi
-            ./configure --prefix="${prefix}" --disable-static LIBS=-liconv
+            ./configure --prefix="${prefix}" --disable-static --disable-dependency-tracking \
+              --with-freetype-prefix="${prefix}" CFLAGS="${archs} -O2" LDFLAGS="${archs}" \
+              LIBS=-liconv
             make -j"$(sysctl -n hw.ncpu)"
             make install
           )
-          echo "PKG_CONFIG_PATH=${prefix}/lib/pkgconfig:${PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+          lipo -verify_arch arm64 x86_64 "${prefix}"/lib/*.dylib
+          echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+          echo "DEPS_PREFIX=${prefix}" >> "$GITHUB_ENV"
       - env:
           BUILD_TYPE: '${{ matrix.build-type }}'
         name: 'Configure, build, install'
         run: |
           cmake -S . -B build -DCMAKE_VERBOSE_MAKEFILE=ON \
             -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCPACK_SYSTEM_NAME=Darwin-universal \
+            -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" \
             -DCMAKE_INSTALL_PREFIX="$PWD/build/prefix"
           cmake --build build --config "$BUILD_TYPE" --verbose
           cmake --install build --config "$BUILD_TYPE" --verbose
+      - name: 'Verify universal binaries'
+        run: |
+          count=0
+          while IFS= read -r -d '' file; do
+            if file -b "${file}" | grep -q '^Mach-O'; then
+              lipo -verify_arch arm64 x86_64 "${file}"
+              count=$((count + 1))
+            fi
+          done < <(find build/prefix -type f -print0)
+          if [[ ${count} -eq 0 ]]; then
+            echo '::error::No Mach-O files were installed.'
+            exit 1
+          fi
+          echo "${count} Mach-O files are universal."
       - env:
           BUILD_TYPE: '${{ matrix.build-type }}'
         name: 'Package'
@@ -152,7 +201,7 @@ jobs:
         uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
           if-no-files-found: 'error'
-          name: 'freeband-${{ matrix.build-type }}-${{ matrix.os }}'
+          name: 'freeband-${{ matrix.build-type }}-Darwin-universal'
           path: |
             freeband-*.dmg
             freeband-*.zip
@@ -193,7 +242,6 @@ jobs:
       fail-fast: false
       matrix:
         build-type: ['Debug', 'Release']
-        os: ['macos-15-intel', 'macos-latest']
   build-msys:
     name: 'Build (MSYS2)'
     permissions:

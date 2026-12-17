@@ -108,10 +108,8 @@ jobs:
           version="${TAG#v}"
           expected=(
             "freeband-${TAG}-x86_64.AppImage"
-            "freeband-${version}-Darwin-arm64-Release.dmg"
-            "freeband-${version}-Darwin-arm64-Release.zip"
-            "freeband-${version}-Darwin-x86_64-Release.dmg"
-            "freeband-${version}-Darwin-x86_64-Release.zip"
+            "freeband-${version}-Darwin-universal-Release.dmg"
+            "freeband-${version}-Darwin-universal-Release.zip"
             "freeband-${version}-win64-Release.exe"
             "freeband-${version}-win64-Release.zip"
             "freeband-${version}-winarm64-Release.exe"
