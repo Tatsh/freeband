@@ -130,7 +130,8 @@ jobs:
             fetch "$1"
             cmake -S "${src}/$1" -B "${src}/$1/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
               '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_INSTALL_PREFIX="${prefix}" \
-              -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH="${prefix}" "${@:2}"
+              -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH="${prefix}" \
+              -DCMAKE_MACOSX_RPATH=OFF -DCMAKE_INSTALL_NAME_DIR="${prefix}/lib" "${@:2}"
             cmake --build "${src}/$1/build" --target install
           }
           cmake_universal sdl3 -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
