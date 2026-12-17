@@ -14,7 +14,7 @@ target_link_libraries(
           screens
           io
           graphics
-          FreeGLUT::freeglut
+          ${FREEBAND_GLUT_TARGET}
           OpenGL::GL
           OpenGL::GLU
           PkgConfig::PORTAUDIO

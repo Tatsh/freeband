@@ -29,7 +29,14 @@ if(WIN32)
       CACHE STRING "Target Windows version in 0xMMNN format.")
 endif()
 
-find_package(FreeGLUT REQUIRED)
+# GLUT.framework ships with the macOS SDK for every architecture; freeglut on macOS needs X11.
+if(APPLE)
+  find_package(GLUT REQUIRED)
+  set(FREEBAND_GLUT_TARGET GLUT::GLUT)
+else()
+  find_package(FreeGLUT REQUIRED)
+  set(FREEBAND_GLUT_TARGET FreeGLUT::freeglut)
+endif()
 find_package(OpenGL REQUIRED)
 pkg_check_modules(PORTAUDIO portaudio-2.0 REQUIRED IMPORTED_TARGET GLOBAL)
 pkg_check_modules(SDL12_COMPAT sdl12_compat REQUIRED IMPORTED_TARGET GLOBAL)
@@ -38,7 +45,7 @@ pkg_check_modules(SDL_TTF SDL_ttf REQUIRED IMPORTED_TARGET GLOBAL)
 pkg_check_modules(SNDFILE sndfile REQUIRED IMPORTED_TARGET GLOBAL)
 
 link_libraries(
-  FreeGLUT::freeglut
+  ${FREEBAND_GLUT_TARGET}
   OpenGL::GL
   OpenGL::GLU
   PkgConfig::PORTAUDIO
