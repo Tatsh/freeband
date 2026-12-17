@@ -142,7 +142,7 @@ jobs:
             -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF
           cmake_universal portaudio -DPA_BUILD_SHARED_LIBS=ON
           cmake_universal freetype -DBUILD_SHARED_LIBS=ON -DFT_DISABLE_BROTLI=ON \
-            -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON
+            -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_ZLIB=ON
           git clone --branch release-1.2.12 --depth 1 \
             https://github.com/libsdl-org/SDL_image.git "${src}/SDL_image"
           (
