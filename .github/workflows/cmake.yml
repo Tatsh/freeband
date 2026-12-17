@@ -116,6 +116,7 @@ jobs:
           prefix="${HOME}/sdl1-libs"
           src="${RUNNER_TEMP}/src"
           mkdir -p "${prefix}" "${src}"
+          export PKG_CONFIG_LIBDIR="${prefix}/lib/pkgconfig"
           export PKG_CONFIG_PATH="${prefix}/lib/pkgconfig"
           export ACLOCAL_PATH="${prefix}/share/aclocal"
           archs='-arch arm64 -arch x86_64'
@@ -149,7 +150,8 @@ jobs:
             touch AUTHORS ChangeLog NEWS
             autoreconf -fi
             ./configure --prefix="${prefix}" --disable-static --disable-dependency-tracking \
-              --enable-imageio --disable-webp CFLAGS="${archs} -O2" OBJCFLAGS="${archs} -O2" \
+              --enable-imageio --disable-jpg --disable-png --disable-tif --disable-webp \
+              CFLAGS="${archs} -O2" OBJCFLAGS="${archs} -O2" \
               LDFLAGS="${archs}" LIBS=-liconv
             make -j"$(sysctl -n hw.ncpu)"
             make install
@@ -169,6 +171,7 @@ jobs:
           for lib in "${prefix}"/lib/*.dylib; do
             lipo "${lib}" -verify_arch arm64 x86_64
           done
+          echo "PKG_CONFIG_LIBDIR=${PKG_CONFIG_LIBDIR}" >> "$GITHUB_ENV"
           echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
           echo "DEPS_PREFIX=${prefix}" >> "$GITHUB_ENV"
       - env:
